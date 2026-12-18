@@ -6,7 +6,8 @@ WHAT THIS VERSION DOES
 - Connects only to your local Ollama service at http://localhost:11434.
 - Automatically selects an installed model, preferring:
   qwen2.5:7b-instruct, qwen2.5:7b-instruct-64k, then qwen3:4b.
-- Scans C:\Digital_Office and displays files.
+- Scans C:\Digital_Office and displays folders and files with total counts.
+- Passes a limited sample of the latest scanned inventory to local AI chat, so it can answer questions about the scan.
 - Exports the displayed inventory to a CSV file when you choose a save location.
 - Provides a local AI chat window.
 
