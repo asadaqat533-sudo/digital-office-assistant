@@ -1,0 +1,18 @@
+{
+  "name": "Digital Office OS",
+  "short_name": "Digital Office",
+  "description": "Personal work dashboard for tasks, projects and approvals.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f9",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "office-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
