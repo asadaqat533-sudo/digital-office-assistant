@@ -88,6 +88,31 @@
  <div id="auditList" style="margin-top:8px"><div class="muted">No audits in progress.</div></div>
  <div class="muted" id="freelanceNote" aria-live="polite" style="margin-top:12px">Records are stored in this browser on this device only. No cloud sync or client outreach is connected.</div>
 </section>
+
+<section class="section card" id="career">
+ <div class="sectionhead"><div><h2>Career Desk</h2><div class="muted">Target role: SEO & Content Specialist · Pakistan + international remote</div></div><span class="tag">Job tracker</span></div>
+ <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 18px">
+  <div class="card"><div class="muted">APPLICATIONS</div><div class="metric" id="careerTotal">0</div></div>
+  <div class="card"><div class="muted">IN PROGRESS</div><div class="metric" id="careerActive">0</div></div>
+  <div class="card"><div class="muted">INTERVIEWS</div><div class="metric" id="careerInterviews">0</div></div>
+ </div>
+ <form id="careerForm" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
+  <input id="cCompany" required maxlength="100" placeholder="Company name" aria-label="Company name" style="border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0">
+  <input id="cRole" required maxlength="100" placeholder="Job title" aria-label="Job title" style="border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0">
+  <select id="cMarket" required aria-label="Market" style="border:1px solid var(--line);border-radius:9px;padding:10px;background:white"><option value="">Market</option><option>Pakistan</option><option>USA Remote</option><option>UK Remote</option><option>Canada Remote</option><option>Australia Remote</option><option>Other Remote</option></select>
+  <select id="cStatus" aria-label="Application status" style="border:1px solid var(--line);border-radius:9px;padding:10px;background:white"><option>Saved</option><option>Applied</option><option>Assessment</option><option>Interview</option><option>Offer</option><option>Rejected</option><option>Closed</option></select>
+  <input id="cSource" maxlength="120" placeholder="Source / job link (optional)" aria-label="Job source or link" style="grid-column:1/-1;border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0">
+  <input id="cNext" maxlength="160" placeholder="Next action (e.g. tailor CV)" aria-label="Next action" style="grid-column:1/-1;border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0">
+  <button class="btn" type="submit" style="grid-column:1/-1">Add application</button>
+ </form>
+ <div class="sectionhead" style="margin-top:20px"><h2>Application pipeline</h2><span class="muted" id="careerCount">0 records</span></div>
+ <div id="careerList"><div class="muted">No applications yet. Add a role after checking that it is current and eligible for your location.</div></div>
+ <div class="divider" style="border-top:1px solid var(--line);margin:18px 0"></div>
+ <div class="sectionhead"><h2>Career profile</h2><span class="tag active">Current direction</span></div>
+ <div class="project"><strong>SEO & Content Specialist</strong><small>Search intent · content strategy · WordPress SEO · Google Search Console · AI Search Optimization</small></div>
+ <div class="project"><strong>Portfolio evidence</strong><small>Comfy Guides · 17 published articles · practical website QA and WordPress work</small></div>
+ <div class="muted" id="careerNote" aria-live="polite" style="margin-top:10px">Applications are stored in this browser on this device only. Verify role freshness, location eligibility and salary before applying.</div>
+</section>
 <div class="footer">Phase 1 prototype · Tasks are saved in this browser on this device only. Cross-device sync, accounts and secure remote access are not connected yet.</div></main></div>
 <script>
 const $=s=>document.querySelector(s);const prospectKey='digitalOfficeProspectsV1';const auditKey='digitalOfficeAuditsV1';let prospects=JSON.parse(localStorage.getItem(prospectKey)||'[]');let audits=JSON.parse(localStorage.getItem(auditKey)||'[]');const key='digitalOfficeTasksV1';const approvalKey='digitalOfficeApprovalsV1';const projectKey='digitalOfficeProjectsV1';let approvals=JSON.parse(localStorage.getItem(approvalKey)||'{}');let projects=JSON.parse(localStorage.getItem(projectKey)||'null')||[{id:'comfy',name:'Comfy Guides',desc:'SEO portfolio & content site',progress:40,status:'Active'},{id:'abiha',name:'Abiha Driving School',desc:'Website demo · design approved',progress:30,status:'Active'}];let tasks=JSON.parse(localStorage.getItem(key)||'null')||[{text:'Review the first dashboard',done:false},{text:'Test the dashboard on mobile',done:false},{text:'Choose the next office module',done:false}];
@@ -103,6 +128,11 @@ function renderAudits(){const host=$('#auditList');host.innerHTML='';$('#auditCo
 $('#prospectForm').addEventListener('submit',e=>{e.preventDefault();const business=$('#pBusiness').value.trim(),country=$('#pCountry').value,website=$('#pWebsite').value.trim(),evidence=$('#pEvidence').value.trim();if(!business||!country||!website||!evidence)return;prospects.unshift({business,country,website,evidence,next:$('#pNext').value.trim(),stage:$('#pStage').value});e.target.reset();saveProspects();$('#freelanceNote').textContent='Prospect saved on this device. Verify evidence before any outreach.'});
 $('#auditForm').addEventListener('submit',e=>{e.preventDefault();const client=$('#auditClient').value.trim();if(!client)return;audits.unshift({client,stage:'Not started'});e.target.reset();saveAudits()});
 
-$('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());render();renderProjects();renderProspects();renderAudits();
+
+const careerKey='digitalOfficeCareerApplicationsV1';let careerApps=JSON.parse(localStorage.getItem(careerKey)||'[]');
+function saveCareer(){localStorage.setItem(careerKey,JSON.stringify(careerApps));renderCareer()}
+function renderCareer(){const host=$('#careerList');host.innerHTML='';$('#careerCount').textContent=careerApps.length+' records';$('#careerTotal').textContent=careerApps.length;$('#careerActive').textContent=careerApps.filter(a=>['Applied','Assessment','Interview'].includes(a.status)).length;$('#careerInterviews').textContent=careerApps.filter(a=>a.status==='Interview').length;if(!careerApps.length){host.innerHTML='<div class="muted">No applications yet. Add a role after checking that it is current and eligible for your location.</div>';return}careerApps.forEach((a,i)=>{const row=document.createElement('div');row.className='approval';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=a.role+' · '+a.company;const meta=document.createElement('div');meta.className='muted';meta.textContent=a.market+(a.next?' · Next: '+a.next:'');info.append(title,meta);if(a.source){const link=document.createElement('a');link.href=a.source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open job source';link.style.cssText='font-size:12px;color:var(--accent);overflow-wrap:anywhere';info.append(link)}const controls=document.createElement('div');controls.style.cssText='display:flex;gap:7px;flex-wrap:wrap';const select=document.createElement('select');select.setAttribute('aria-label','Status for '+a.role+' at '+a.company);['Saved','Applied','Assessment','Interview','Offer','Rejected','Closed'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;o.selected=a.status===v;select.append(o)});select.onchange=()=>{a.status=select.value;saveCareer()};const del=document.createElement('button');del.className='btn secondary';del.type='button';del.textContent='Remove';del.onclick=()=>{if(confirm('Remove this application from this browser?')){careerApps.splice(i,1);saveCareer()}};controls.append(select,del);row.append(info,controls);host.append(row)})}
+$('#careerForm').addEventListener('submit',e=>{e.preventDefault();const company=$('#cCompany').value.trim(),role=$('#cRole').value.trim(),market=$('#cMarket').value;if(!company||!role||!market)return;careerApps.unshift({company,role,market,status:$('#cStatus').value,source:$('#cSource').value.trim(),next:$('#cNext').value.trim()});e.target.reset();saveCareer();$('#careerNote').textContent='Application saved on this device. Check eligibility and details before applying.'});
+\n$('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());render();renderProjects();renderProspects();renderAudits();renderCareer();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }
 </script></body></html>
