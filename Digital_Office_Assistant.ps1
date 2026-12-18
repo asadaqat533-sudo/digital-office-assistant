@@ -10,6 +10,7 @@ $ErrorActionPreference = "Stop"
 $script:OllamaBase = "http://localhost:11434"
 $script:Root = "C:\Digital_Office"
 $script:Model = $null
+$script:InventoryContext = "Inventory abhi scan nahi hui."
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "Digital Office Assistant - Phase 1 (Local / Read Only)"
@@ -52,9 +53,15 @@ $folderLabel.Location = New-Object System.Drawing.Point(380, 93)
 $folderLabel.Size = New-Object System.Drawing.Size(600, 24)
 $form.Controls.Add($folderLabel)
 
+$inventorySummary = New-Object System.Windows.Forms.Label
+$inventorySummary.Text = "Inventory abhi scan nahi hui. Scan Digital Office par click karein."
+$inventorySummary.Location = New-Object System.Drawing.Point(20, 124)
+$inventorySummary.Size = New-Object System.Drawing.Size(990, 22)
+$form.Controls.Add($inventorySummary)
+
 $inventory = New-Object System.Windows.Forms.DataGridView
-$inventory.Location = New-Object System.Drawing.Point(20, 132)
-$inventory.Size = New-Object System.Drawing.Size(990, 230)
+$inventory.Location = New-Object System.Drawing.Point(20, 150)
+$inventory.Size = New-Object System.Drawing.Size(990, 212)
 $inventory.Anchor = "Top,Left,Right"
 $inventory.ReadOnly = $true
 $inventory.AllowUserToAddRows = $false
@@ -62,7 +69,7 @@ $inventory.AllowUserToDeleteRows = $false
 $inventory.AutoSizeColumnsMode = "Fill"
 $inventory.SelectionMode = "FullRowSelect"
 $inventory.BackgroundColor = [System.Drawing.Color]::White
-[void]$inventory.Columns.Add("Name", "File name")
+[void]$inventory.Columns.Add("Name", "Name")
 [void]$inventory.Columns.Add("Extension", "Type")
 [void]$inventory.Columns.Add("SizeKB", "Size (KB)")
 [void]$inventory.Columns.Add("Modified", "Last modified")
@@ -151,14 +158,38 @@ $scanButton.Add_Click({
             return
         }
         $inventory.Rows.Clear()
+        $folders = @(Get-ChildItem -LiteralPath $script:Root -Directory -Recurse -Force -ErrorAction SilentlyContinue)
         $files = @(Get-ChildItem -LiteralPath $script:Root -File -Recurse -Force -ErrorAction SilentlyContinue)
+
+        foreach ($folder in $folders) {
+            [void]$inventory.Rows.Add($folder.Name, "Folder", "", $folder.LastWriteTime.ToString("yyyy-MM-dd HH:mm"), $folder.FullName)
+        }
         foreach ($file in $files) {
             $size = [math]::Round($file.Length / 1KB, 2)
-            [void]$inventory.Rows.Add($file.Name, $file.Extension, $size, $file.LastWriteTime.ToString("yyyy-MM-dd HH:mm"), $file.FullName)
+            [void]$inventory.Rows.Add($file.Name, "File ($($file.Extension))", $size, $file.LastWriteTime.ToString("yyyy-MM-dd HH:mm"), $file.FullName)
         }
-        $exportButton.Enabled = ($files.Count -gt 0)
-        Add-ChatLine "SYSTEM" "Scan complete. Files found: $($files.Count). No files changed."
-        $status.Text = "SCAN COMPLETE | $($files.Count) files found | Local model: $script:Model"
+
+        $entryCount = $folders.Count + $files.Count
+        $inventorySummary.Text = "Folders: $($folders.Count)   |   Files: $($files.Count)   |   Total entries: $entryCount   |   Root: $script:Root"
+        $script:InventoryContext = @(
+            "LATEST READ-ONLY INVENTORY for $script:Root"
+            "Folders: $($folders.Count)"
+            "Files: $($files.Count)"
+            "Total entries: $entryCount"
+        ) -join [Environment]::NewLine
+        $sampleRows = @($inventory.Rows | Select-Object -First 150)
+        if ($sampleRows.Count -gt 0) {
+            $script:InventoryContext += [Environment]::NewLine + "First $($sampleRows.Count) entries (Name | Type | Full path):"
+            foreach ($row in $sampleRows) {
+                $script:InventoryContext += [Environment]::NewLine + "- $($row.Cells[0].Value) | $($row.Cells[1].Value) | $($row.Cells[4].Value)"
+            }
+        }
+        if ($entryCount -gt 150) {
+            $script:InventoryContext += [Environment]::NewLine + "Only the first 150 entries are included in chat context; the grid and CSV contain the full accessible inventory."
+        }
+        $exportButton.Enabled = ($entryCount -gt 0)
+        Add-ChatLine "SYSTEM" "Scan complete. Folders: $($folders.Count); files: $($files.Count). No files changed."
+        $status.Text = "SCAN COMPLETE | $($folders.Count) folders | $($files.Count) files | Local model: $script:Model"
     } catch {
         [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Scan error")
     }
@@ -174,7 +205,7 @@ $exportButton.Add_Click({
                 if (-not $row.IsNewRow) {
                     [pscustomobject]@{
                         Name = $row.Cells[0].Value
-                        Extension = $row.Cells[1].Value
+                        Type = $row.Cells[1].Value
                         SizeKB = $row.Cells[2].Value
                         LastWriteTime = $row.Cells[3].Value
                         FullPath = $row.Cells[4].Value
@@ -204,14 +235,14 @@ $sendAction = {
     $status.Text = "LOCAL AI IS THINKING..."
     try {
         $systemPrompt = @"
-You are the Digital Office Assistant. Reply in simple Roman Urdu or English, matching the user's language. Be concise, practical, and honest. You run locally through Ollama. You cannot see files unless their details are explicitly provided in the chat. This app is READ-ONLY: it can scan the Digital Office folder and export an inventory CSV only. Never claim to have renamed, moved, deleted, edited, or backed up anything. Never ask the user to paste PowerShell prompts (PS C:\...) or continuation markers (>>). If asked to perform a file change, explain that this version cannot do it and that a separate approval-controlled feature must be built first. Do not claim internet access.
+You are the Digital Office Assistant. By default reply in simple Roman Urdu using Latin letters only; never use Urdu script. If the user writes fully in English, reply in simple English. Be concise, professional, practical, and honest. The app supplies the latest scanned inventory below when available. Use those facts to answer inventory questions; clearly say if no scan has been run. The inventory is read-only and may include only accessible items. This app can scan folders/files and export CSV only. Never claim to rename, move, delete, edit, or back up anything. Never ask for PowerShell prompt text or continuation markers. Do not claim internet access.
 "@
         $payload = @{
             model = $script:Model
             stream = $false
             messages = @(
                 @{ role = "system"; content = $systemPrompt },
-                @{ role = "user"; content = $question }
+                @{ role = "user"; content = ($script:InventoryContext + [Environment]::NewLine + [Environment]::NewLine + "USER QUESTION: " + $question) }
             )
             options = @{ temperature = 0.3 }
         } | ConvertTo-Json -Depth 8
