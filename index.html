@@ -188,21 +188,21 @@ function officeSetCloudMessage(message,isError=false){const el=$('#cloudMessage'
 function officeSetCloudUI(user){const signed=!!user;$('#signedOutPanel').hidden=signed;$('#signedInPanel').hidden=!signed;$('#cloudState').textContent=signed?'Account connected':'Local only';$('#cloudState').classList.toggle('active',signed);$('#cloudAccountLabel').textContent=signed?'Signed in as '+user.email:'Not signed in';}
 function officeReadWorkspace(){return {tasks,approvals,projects,prospects,audits,careerApps,productIdeas};}
 function officeMergeList(localList,remoteList,keyOf,mergeItem){const out=new Map();(Array.isArray(remoteList)?remoteList:[]).forEach(item=>out.set(keyOf(item),item));(Array.isArray(localList)?localList:[]).forEach(item=>{const key=keyOf(item);out.set(key,out.has(key)?mergeItem(out.get(key),item):item)});return [...out.values()]}
-function officeMergeWorkspace(localData,remoteData){const l=localData||{},r=remoteData||{};return {
+function officeMergeWorkspace(localData,remoteData,preferLocal){const l=localData||{},r=remoteData||{};const choose=(remoteItem,localItem)=>preferLocal?{...remoteItem,...localItem}:{...localItem,...remoteItem};return {
  tasks:officeMergeList(l.tasks,r.tasks,x=>String(x.text||JSON.stringify(x)).trim().toLowerCase(),(a,b)=>({...a,...b,done:!!(a.done||b.done)})),
  approvals:{...(r.approvals||{}),...(l.approvals||{}),dashboard:!!((r.approvals||{}).dashboard||(l.approvals||{}).dashboard),mobile:!!((r.approvals||{}).mobile||(l.approvals||{}).mobile)},
- projects:officeMergeList(l.projects,r.projects,x=>String(x.id||x.name), (a,b)=>({...a,...b})),
+ projects:officeMergeList(l.projects,r.projects,x=>String(x.id||x.name), (a,b)=>choose(a,b)),
  prospects:officeMergeList(l.prospects,r.prospects,x=>(String(x.website||x.business||'').trim().toLowerCase()),(a,b)=>({...a,...b})),
  audits:officeMergeList(l.audits,r.audits,x=>String(x.client||'').trim().toLowerCase(),(a,b)=>({...a,...b})),
  careerApps:officeMergeList(l.careerApps,r.careerApps,x=>(String(x.company||'')+'|'+String(x.role||'')).toLowerCase(),(a,b)=>({...a,...b})),
  productIdeas:officeMergeList(l.productIdeas,r.productIdeas,x=>String(x.name||'').trim().toLowerCase(),(a,b)=>({...a,...b}))
 }}
-function officeApplyWorkspace(data){tasks=data.tasks||[];approvals=data.approvals||{};projects=data.projects||[];prospects=data.prospects||[];audits=data.audits||[];careerApps=data.careerApps||[];productIdeas=data.productIdeas||[];
+function officeApplyWorkspace(data){officeApplyingRemote=true;tasks=data.tasks||[];approvals=data.approvals||{};projects=data.projects||[];prospects=data.prospects||[];audits=data.audits||[];careerApps=data.careerApps||[];productIdeas=data.productIdeas||[];
  const values={'digitalOfficeTasksV1':tasks,'digitalOfficeApprovalsV1':approvals,'digitalOfficeProjectsV1':projects,'digitalOfficeProspectsV1':prospects,'digitalOfficeAuditsV1':audits,'digitalOfficeCareerApplicationsV1':careerApps,'digitalOfficeProductIdeasV1':productIdeas};
  Object.entries(values).forEach(([k,v])=>localStorage.setItem(k,JSON.stringify(v)));
  render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();
 }
-async function officeSyncWorkspace(){if(!officeCloudClient||!officeCloudUser||officeSyncBusy)return;officeSyncBusy=true;try{
+let officeApplyingRemote=false;\nasync function officeSyncWorkspace(){if(!officeCloudClient||!officeCloudUser||officeSyncBusy)return;officeSyncBusy=true;try{
  const {data:row,error:readError}=await officeCloudClient.from('office_workspace').select('data,updated_at').eq('user_id',officeCloudUser.id).maybeSingle();
  if(readError)throw readError;
  const merged=officeMergeWorkspace(officeReadWorkspace(),row&&row.data?row.data:{});
@@ -215,7 +215,7 @@ function officeQueueSync(){if(!officeSyncReady||!officeCloudUser)return;clearTim
 function officeInitCloud(){if(!window.supabase||!window.supabase.createClient){officeSetCloudMessage('Supabase client did not load. Check your internet connection and refresh.',true);return}
  officeCloudClient=window.supabase.createClient(OFFICE_SUPABASE_URL,OFFICE_SUPABASE_PUBLISHABLE_KEY);
  const originalSetItem=localStorage.setItem.bind(localStorage);
- localStorage.setItem=function(k,v){originalSetItem(k,v);if(OFFICE_SYNC_KEYS.includes(k))officeQueueSync()};
+ localStorage.setItem=function(k,v){originalSetItem(k,v);if(OFFICE_SYNC_KEYS.includes(k)&&!officeApplyingRemote){originalSetItem('digitalOfficeLocalChangedAt',new Date().toISOString());officeQueueSync()}};
  $('#cloudLoginForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#cloudEmail').value.trim();if(!email)return;const button=e.submitter;button.disabled=true;officeSetCloudMessage('Sending a secure sign-in link…');try{const {error}=await officeCloudClient.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.origin+window.location.pathname,shouldCreateUser:true}});if(error)throw error;officeSetCloudMessage('Sign-in link sent. Open the email on this device and follow the link. Check spam if it does not arrive.')}catch(err){officeSetCloudMessage(err.message||'Could not send sign-in link.',true)}finally{button.disabled=false}});
  $('#syncNowBtn').addEventListener('click',()=>officeSyncWorkspace());
  $('#cloudSignOutBtn').addEventListener('click',async()=>{const {error}=await officeCloudClient.auth.signOut();if(error)officeSetCloudMessage(error.message,true)});
