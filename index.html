@@ -191,7 +191,7 @@ function officeSetCloudUI(user){const signed=!!user;$('#signedOutPanel').hidden=
 function officeReadWorkspace(){return {tasks,approvals,projects,prospects,audits,careerApps,productIdeas}}
 function officeMergeList(localList,remoteList,keyOf,mergeItem){const out=new Map();(Array.isArray(remoteList)?remoteList:[]).forEach(item=>out.set(keyOf(item),item));(Array.isArray(localList)?localList:[]).forEach(item=>{const key=keyOf(item);out.set(key,out.has(key)?mergeItem(out.get(key),item):item)});return [...out.values()]}
 function officeMergeWorkspace(localData,remoteData,preferLocal){const l=localData||{},r=remoteData||{};const choose=(remoteItem,localItem)=>preferLocal?{...remoteItem,...localItem}:{...localItem,...remoteItem};return {
- tasks:officeMergeList(l.tasks,r.tasks,x=>String(x.text||JSON.stringify(x)).trim().toLowerCase(),(a,b)=>({...a,...b,done:!!(a.done||b.done)})),
+ tasks:officeMergeList(l.tasks,r.tasks,x=>String(x.text||JSON.stringify(x)).trim().toLowerCase(),(a,b)=>choose(a,b)),
  approvals:{...(r.approvals||{}),...(l.approvals||{}),dashboard:!!((r.approvals||{}).dashboard||(l.approvals||{}).dashboard),mobile:!!((r.approvals||{}).mobile||(l.approvals||{}).mobile)},
  projects:officeMergeList(l.projects,r.projects,x=>String(x.id||x.name),(a,b)=>choose(a,b)),
  prospects:officeMergeList(l.prospects,r.prospects,x=>String(x.website||x.business||'').trim().toLowerCase(),(a,b)=>choose(a,b)),
