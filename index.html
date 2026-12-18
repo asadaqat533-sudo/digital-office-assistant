@@ -8,6 +8,56 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}.shell{min-height:100vh;display:grid;grid-template-columns:235px 1fr}.side{background:var(--nav);color:#fff;padding:25px 16px}.brand{font-size:19px;font-weight:750;letter-spacing:.2px;padding:0 12px 28px}.brand span{display:block;color:#9eabc0;font-size:11px;font-weight:500;letter-spacing:1.7px;margin-top:4px}.navlabel{color:#8996aa;font-size:10px;letter-spacing:1.5px;padding:15px 12px 7px}.nav a{display:flex;gap:11px;align-items:center;padding:10px 12px;color:#cbd4e2;text-decoration:none;border-radius:9px;margin:2px 0}.nav a.active,.nav a:hover{background:#26334a;color:#fff}.main{padding:30px clamp(18px,4vw,48px);max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:26px}.eyebrow{color:var(--muted);font-size:12px}.h1{font-size:28px;font-weight:750;letter-spacing:-.7px;margin:3px 0}.date{color:var(--muted);font-size:13px}.pill{background:#e9edff;color:#4655ce;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:650}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px #18223508}.metric{font-size:28px;font-weight:750;margin:7px 0 0}.muted{color:var(--muted);font-size:12px}.section{margin-top:24px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.sectionhead h2{font-size:16px;margin:0}.two{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.taskrow{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.taskrow:last-child{border:0}.taskrow input{accent-color:var(--accent);width:16px;height:16px}.taskrow label{flex:1}.done label{text-decoration:line-through;color:#9aa4b4}.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#f0f2f7;color:#596579}.tag.pending{background:#fff4df;color:var(--amber)}.tag.active{background:#e6f6ef;color:var(--green)}.project{padding:13px 0;border-bottom:1px solid var(--line)}.project:last-child{border:0}.project-tools{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:10px}.project-tools input[type=range]{width:100%;accent-color:var(--accent)}.project-tools select{border:1px solid var(--line);border-radius:8px;padding:7px;background:#fff;color:var(--ink)}.project-percent{font-size:12px;color:var(--muted);text-align:right}.project-control-label{font-size:11px;color:var(--muted);display:block;margin-bottom:3px}.project strong{display:block;font-size:14px}.project small{color:var(--muted)}.bar{height:6px;background:#edf0f5;border-radius:8px;margin-top:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:8px}.actions{display:flex;gap:8px;align-items:center}.btn{border:0;border-radius:9px;background:var(--accent);color:white;padding:9px 13px;font-weight:650;cursor:pointer}.btn.secondary{background:#eef0ff;color:#4655ce}.btn:focus,input:focus{outline:2px solid #aab2ff;outline-offset:2px}.add{display:flex;gap:8px;margin-top:12px}.add input{min-width:0;flex:1;border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff}.approval{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.approval:last-child{border:0}.footer{color:var(--muted);font-size:11px;margin-top:24px}.mobilemenu{display:none}
 @media(max-width:850px){.shell{grid-template-columns:1fr}.side{padding:13px 16px}.brand{padding:0 4px 10px}.brand span{display:inline;margin-left:7px}.nav{display:flex;overflow:auto;gap:5px}.navlabel{display:none}.nav a{white-space:nowrap;padding:8px 10px;font-size:12px}.main{padding:22px 15px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.top{align-items:flex-start}.h1{font-size:24px}}
 @media(max-width:390px){.grid{gap:9px}.card{padding:13px}.metric{font-size:24px}.pill{font-size:10px}}
+
+/* Mobile layout refinement */
+@media(max-width:600px){
+ body{font-size:14px;overflow-x:hidden}
+ .shell{display:block;min-height:100dvh}
+ .side{position:sticky;top:0;z-index:20;padding:10px 12px 9px;box-shadow:0 3px 12px #10182718}
+ .brand{font-size:17px;padding:0 3px 8px;line-height:1.25}
+ .brand span{display:block;margin:3px 0 0;font-size:9px;letter-spacing:1.3px}
+ .nav{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:0 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .nav::-webkit-scrollbar{display:none}
+ .nav a{flex:0 0 auto;font-size:12px;padding:8px 10px;margin:0}
+ .main{padding:17px 12px 28px;width:100%;max-width:none}
+ .top{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:17px}
+ .h1{font-size:23px;line-height:1.2}
+ .pill{font-size:10px;padding:6px 10px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .card{min-width:0;padding:13px;border-radius:12px}
+ .metric{font-size:23px}
+ .two{grid-template-columns:minmax(0,1fr);gap:11px}
+ .section{margin-top:16px}
+ .sectionhead{gap:8px;align-items:flex-start;flex-wrap:wrap}
+ .sectionhead h2{font-size:15px}
+ .taskrow{gap:9px;padding:12px 0}
+ .taskrow label{min-width:0;overflow-wrap:anywhere}
+ .add{display:flex;flex-direction:column;gap:8px}
+ .add input,.add button{width:100%;min-height:42px}
+ .approval{align-items:flex-start;flex-wrap:wrap;gap:8px}
+ .approval>div{flex:1 1 100%;min-width:0}
+ .approval button,.approval select{max-width:100%}
+ .project-tools{grid-template-columns:minmax(0,1fr);gap:7px}
+ .project-tools select{width:100%;min-height:40px}
+ #prospectForm.grid{grid-template-columns:minmax(0,1fr)!important}
+ #prospectForm input,#prospectForm select,#prospectForm button{grid-column:1/-1!important;width:100%;min-width:0;min-height:42px}
+ #prospectList .project>div:first-child{flex-direction:column;align-items:stretch!important}
+ #prospectList select{width:100%;min-height:40px}
+ #auditForm{display:flex;flex-direction:column}
+ #auditForm input,#auditForm button{width:100%;min-height:42px}
+ #auditList .approval{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ #auditList select,#auditList button{width:100%;min-height:40px}
+ .footer{line-height:1.6}
+}
+@media(max-width:360px){
+ .main{padding-left:10px;padding-right:10px}
+ .grid{gap:7px}
+ .card{padding:11px}
+ .metric{font-size:21px}
+ .muted{font-size:11px}
+ .nav a{font-size:11px;padding:7px 8px}
+}
+
 </style></head>
 <body><div class="shell">
 <aside class="side"><div class="brand">Digital Office<span>PERSONAL WORKSPACE</span></div><div class="navlabel">WORKSPACE</div><nav class="nav"><a class="active" href="#home">▦ &nbsp;Overview</a><a href="#tasks">✓ &nbsp;My Tasks</a><a href="#projects">▣ &nbsp;Projects</a><a href="#approvals">◷ &nbsp;Approvals</a><a href="#departments">⌘ &nbsp;Departments</a><a href="#freelance">↗ &nbsp;Freelance</a></nav></aside>
