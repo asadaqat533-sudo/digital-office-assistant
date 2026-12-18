@@ -183,32 +183,37 @@ $('#productForm').addEventListener('submit',e=>{e.preventDefault();const name=$(
 const OFFICE_SUPABASE_URL='https://eascweckcqhswwqvxigv.supabase.co';
 const OFFICE_SUPABASE_PUBLISHABLE_KEY='sb_publishable_WQSvxo4BGFywyEj2Ifg_yA_vFp215aU';
 const OFFICE_SYNC_KEYS=['digitalOfficeTasksV1','digitalOfficeApprovalsV1','digitalOfficeProjectsV1','digitalOfficeProspectsV1','digitalOfficeAuditsV1','digitalOfficeCareerApplicationsV1','digitalOfficeProductIdeasV1'];
-let officeCloudClient=null,officeCloudUser=null,officeSyncBusy=false,officeSyncTimer=null,officeSyncReady=false;
+let officeCloudClient=null,officeCloudUser=null,officeSyncBusy=false,officeSyncTimer=null,officeSyncReady=false,officeApplyingRemote=false;
 function officeSetCloudMessage(message,isError=false){const el=$('#cloudMessage');if(el){el.textContent=message;el.style.color=isError?'#b42318':''}}
-function officeSetCloudUI(user){const signed=!!user;$('#signedOutPanel').hidden=signed;$('#signedInPanel').hidden=!signed;$('#cloudState').textContent=signed?'Account connected':'Local only';$('#cloudState').classList.toggle('active',signed);$('#cloudAccountLabel').textContent=signed?'Signed in as '+user.email:'Not signed in';}
-function officeReadWorkspace(){return {tasks,approvals,projects,prospects,audits,careerApps,productIdeas};}
+function officeSetCloudUI(user){const signed=!!user;$('#signedOutPanel').hidden=signed;$('#signedInPanel').hidden=!signed;$('#cloudState').textContent=signed?'Account connected':'Local only';$('#cloudState').classList.toggle('active',signed);$('#cloudAccountLabel').textContent=signed?'Signed in as '+user.email:'Not signed in'}
+function officeReadWorkspace(){return {tasks,approvals,projects,prospects,audits,careerApps,productIdeas}}
 function officeMergeList(localList,remoteList,keyOf,mergeItem){const out=new Map();(Array.isArray(remoteList)?remoteList:[]).forEach(item=>out.set(keyOf(item),item));(Array.isArray(localList)?localList:[]).forEach(item=>{const key=keyOf(item);out.set(key,out.has(key)?mergeItem(out.get(key),item):item)});return [...out.values()]}
 function officeMergeWorkspace(localData,remoteData,preferLocal){const l=localData||{},r=remoteData||{};const choose=(remoteItem,localItem)=>preferLocal?{...remoteItem,...localItem}:{...localItem,...remoteItem};return {
  tasks:officeMergeList(l.tasks,r.tasks,x=>String(x.text||JSON.stringify(x)).trim().toLowerCase(),(a,b)=>({...a,...b,done:!!(a.done||b.done)})),
  approvals:{...(r.approvals||{}),...(l.approvals||{}),dashboard:!!((r.approvals||{}).dashboard||(l.approvals||{}).dashboard),mobile:!!((r.approvals||{}).mobile||(l.approvals||{}).mobile)},
- projects:officeMergeList(l.projects,r.projects,x=>String(x.id||x.name), (a,b)=>choose(a,b)),
- prospects:officeMergeList(l.prospects,r.prospects,x=>(String(x.website||x.business||'').trim().toLowerCase()),(a,b)=>({...a,...b})),
- audits:officeMergeList(l.audits,r.audits,x=>String(x.client||'').trim().toLowerCase(),(a,b)=>({...a,...b})),
- careerApps:officeMergeList(l.careerApps,r.careerApps,x=>(String(x.company||'')+'|'+String(x.role||'')).toLowerCase(),(a,b)=>({...a,...b})),
- productIdeas:officeMergeList(l.productIdeas,r.productIdeas,x=>String(x.name||'').trim().toLowerCase(),(a,b)=>({...a,...b}))
+ projects:officeMergeList(l.projects,r.projects,x=>String(x.id||x.name),(a,b)=>choose(a,b)),
+ prospects:officeMergeList(l.prospects,r.prospects,x=>String(x.website||x.business||'').trim().toLowerCase(),(a,b)=>choose(a,b)),
+ audits:officeMergeList(l.audits,r.audits,x=>String(x.client||'').trim().toLowerCase(),(a,b)=>choose(a,b)),
+ careerApps:officeMergeList(l.careerApps,r.careerApps,x=>(String(x.company||'')+'|'+String(x.role||'')).toLowerCase(),(a,b)=>choose(a,b)),
+ productIdeas:officeMergeList(l.productIdeas,r.productIdeas,x=>String(x.name||'').trim().toLowerCase(),(a,b)=>choose(a,b))
 }}
 function officeApplyWorkspace(data){officeApplyingRemote=true;tasks=data.tasks||[];approvals=data.approvals||{};projects=data.projects||[];prospects=data.prospects||[];audits=data.audits||[];careerApps=data.careerApps||[];productIdeas=data.productIdeas||[];
  const values={'digitalOfficeTasksV1':tasks,'digitalOfficeApprovalsV1':approvals,'digitalOfficeProjectsV1':projects,'digitalOfficeProspectsV1':prospects,'digitalOfficeAuditsV1':audits,'digitalOfficeCareerApplicationsV1':careerApps,'digitalOfficeProductIdeasV1':productIdeas};
  Object.entries(values).forEach(([k,v])=>localStorage.setItem(k,JSON.stringify(v)));
- render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();
+ render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();officeApplyingRemote=false;
 }
-let officeApplyingRemote=false;\nasync function officeSyncWorkspace(){if(!officeCloudClient||!officeCloudUser||officeSyncBusy)return;officeSyncBusy=true;try{
+async function officeSyncWorkspace(){if(!officeCloudClient||!officeCloudUser||officeSyncBusy)return;officeSyncBusy=true;try{
  const {data:row,error:readError}=await officeCloudClient.from('office_workspace').select('data,updated_at').eq('user_id',officeCloudUser.id).maybeSingle();
  if(readError)throw readError;
- const merged=officeMergeWorkspace(officeReadWorkspace(),row&&row.data?row.data:{});
+ const localChangedAt=localStorage.getItem('digitalOfficeLocalChangedAt')||'';
+ const remoteUpdatedAt=row&&row.updated_at?row.updated_at:'';
+ const preferLocal=!row||!remoteUpdatedAt||(localChangedAt&&Date.parse(localChangedAt)>Date.parse(remoteUpdatedAt));
+ const merged=officeMergeWorkspace(officeReadWorkspace(),row&&row.data?row.data:{},preferLocal);
  officeApplyWorkspace(merged);
- const {error:writeError}=await officeCloudClient.from('office_workspace').upsert({user_id:officeCloudUser.id,data:merged,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ const syncedAt=new Date().toISOString();
+ const {error:writeError}=await officeCloudClient.from('office_workspace').upsert({user_id:officeCloudUser.id,data:merged,updated_at:syncedAt},{onConflict:'user_id'});
  if(writeError)throw writeError;
+ localStorage.setItem('digitalOfficeLocalChangedAt',syncedAt);
  officeSetCloudMessage('Synced successfully. This account workspace is available on other signed-in devices.');
  }catch(err){officeSetCloudMessage('Sync could not finish: '+(err.message||'Check the connection and Data API settings.'),true)}finally{officeSyncBusy=false}}
 function officeQueueSync(){if(!officeSyncReady||!officeCloudUser)return;clearTimeout(officeSyncTimer);officeSyncTimer=setTimeout(()=>officeSyncWorkspace(),1300)}
@@ -223,7 +228,6 @@ function officeInitCloud(){if(!window.supabase||!window.supabase.createClient){o
  officeCloudClient.auth.getSession().then(({data,error})=>{if(error){officeSetCloudMessage(error.message,true);return}officeCloudUser=data.session?data.session.user:null;officeSetCloudUI(officeCloudUser);if(officeCloudUser){officeSyncReady=true;officeSyncWorkspace()}});
  window.addEventListener('focus',()=>{if(officeCloudUser)officeSyncWorkspace()});
 }
-
 officeInitCloud();
 $('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }
