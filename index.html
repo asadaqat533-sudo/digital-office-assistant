@@ -67,7 +67,7 @@
 
 </style></head>
 <body><div class="shell">
-<aside class="side"><div class="brand">Digital Office<span>PERSONAL WORKSPACE</span></div><div class="navlabel">WORKSPACE</div><nav class="nav"><a class="active" href="#home">▦ &nbsp;Overview</a><a href="#tasks">✓ &nbsp;My Tasks</a><a href="#projects">▣ &nbsp;Projects</a><a href="#approvals">◷ &nbsp;Approvals</a><a href="#departments">⌘ &nbsp;Departments</a><a href="#freelance">↗ &nbsp;Freelance</a><a href="#career">▤ &nbsp;Career</a><a href="#productlab">✦ &nbsp;Product Lab</a></nav></aside>
+<aside class="side"><div class="brand">Digital Office<span>PERSONAL WORKSPACE</span></div><div class="navlabel">WORKSPACE</div><nav class="nav"><a class="active" href="#home">▦ &nbsp;Overview</a><a href="#tasks">✓ &nbsp;My Tasks</a><a href="#projects">▣ &nbsp;Projects</a><a href="#approvals">◷ &nbsp;Approvals</a><a href="#departments">⌘ &nbsp;Departments</a><a href="#freelance">↗ &nbsp;Freelance</a><a href="#career">▤ &nbsp;Career</a><a href="#productlab">✦ &nbsp;Product Lab</a><a href="#aiworkstation">⌘ &nbsp;AI Desk</a></nav></aside>
 <main class="main" id="home"><header class="top"><div><div class="eyebrow">YOUR WORKSPACE / HOME</div><div class="h1">Good to see you.</div><div class="date" id="today"></div></div><span class="pill">PHASE 2 · OFFICE HQ</span></header>
 
 <section class="section card" id="cloudAuth">
@@ -95,7 +95,7 @@
   <a class="card hq-launch-card" href="#freelance"><strong>SEO & Freelance</strong><span class="muted">Prospects and $129 audits →</span></a>
   <a class="card hq-launch-card" href="#career"><strong>Career Desk</strong><span class="muted">Applications and profile →</span></a>
   <a class="card hq-launch-card" href="#productlab"><strong>Product Lab</strong><span class="muted">Ideas and experiments →</span></a>
-  <a class="card hq-launch-card" href="#departments"><strong>AI Workstation</strong><span class="muted">Local assistant workspace →</span></a>
+  <a class="card hq-launch-card" href="#aiworkstation"><strong>AI Workstation</strong><span class="muted">Local Qwen prompt desk →</span></a>
  </div>
 </section><section class="grid" aria-label="Office summary"><div class="card"><div class="muted">OPEN TASKS</div><div class="metric" id="openCount">0</div><div class="muted">Things to move forward</div></div><div class="card"><div class="muted">ACTIVE PROJECTS</div><div class="metric" id="activeProjectCount">2</div><div class="muted">Current workspaces</div></div><div class="card"><div class="muted">PENDING APPROVALS</div><div class="metric" id="approvalCount">2</div><div class="muted">Your decision required</div></div><div class="card"><div class="muted">COMPLETED TODAY</div><div class="metric" id="doneCount">0</div><div class="muted">Tasks checked off</div></div></section>
 <div class="two section"><section class="card" id="tasks"><div class="sectionhead"><h2>Today's tasks</h2><span class="tag">Editable</span></div><div id="taskList"></div><form class="add" id="addForm"><input id="newTask" maxlength="90" placeholder="Add a task…" aria-label="New task"><button class="btn" type="submit">Add</button></form></section>
@@ -178,7 +178,21 @@
  <div id="ideaList"><div class="muted">No ideas saved yet. Start with one clear problem, not a big product build.</div></div>
  <div class="muted" id="productNote" aria-live="polite" style="margin-top:10px">Ideas are saved locally and included in your signed-in cloud workspace sync. This is a planning tracker; it does not publish or sell anything.</div>
 </section>
-\n<div class="footer">Digital Office · Local-first workspace with optional secure account sync. Keep a separate backup of important records.</div></main></div>
+\n<section class="section card" id="aiworkstation">
+ <div class="sectionhead"><div><h2>AI Workstation</h2><div class="muted">Prepare structured work for your local Qwen assistant. This dashboard does not send your content to a cloud AI service.</div></div><span class="tag active">Local-first workflow</span></div>
+ <div class="muted" style="margin:4px 0 12px">PC workflow: create a task prompt here, copy it, then run it in your Digital Office Assistant / local Ollama setup. Review outputs before using them.</div>
+ <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
+  <select id="aiTemplate" aria-label="Choose work template" style="border:1px solid var(--line);border-radius:9px;padding:10px;background:white">
+   <option value="seo">SEO audit analysis</option><option value="content">SEO content brief</option><option value="qa">Website QA review</option><option value="prospect">Prospect evidence review</option><option value="career">Job opportunity eligibility review</option><option value="general">General research / task</option>
+  </select>
+  <input id="aiTaskTitle" maxlength="120" placeholder="Task / project title" aria-label="Task title" style="border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0">
+ </div>
+ <textarea id="aiContext" rows="5" placeholder="Paste the relevant facts, page text, URLs, data or task instructions here. Do not paste passwords, API keys or private client data." aria-label="Task context" style="width:100%;margin-top:9px;border:1px solid var(--line);border-radius:9px;padding:11px;resize:vertical"></textarea>
+ <div class="actions" style="margin-top:9px;flex-wrap:wrap"><button class="btn" id="aiBuildPrompt" type="button">Build prompt</button><button class="btn secondary" id="aiCopyPrompt" type="button">Copy prompt</button><button class="btn secondary" id="aiClearPrompt" type="button">Clear</button></div>
+ <textarea id="aiPromptOutput" rows="9" readonly placeholder="Your structured prompt will appear here…" aria-label="Generated prompt" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:9px;padding:11px;resize:vertical;background:#f8f9fc"></textarea>
+ <div class="muted" id="aiWorkNote" role="status" aria-live="polite" style="margin-top:8px">Prompt generation happens in this browser. Nothing is sent until you choose to use it in your local assistant.</div>
+</section>
+<div class="footer">Digital Office · Local-first workspace with optional secure account sync. Keep a separate backup of important records.</div></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script>
 const $=s=>document.querySelector(s);const prospectKey='digitalOfficeProspectsV1';const auditKey='digitalOfficeAuditsV1';let prospects=JSON.parse(localStorage.getItem(prospectKey)||'[]');let audits=JSON.parse(localStorage.getItem(auditKey)||'[]');const key='digitalOfficeTasksV1';const approvalKey='digitalOfficeApprovalsV1';const projectKey='digitalOfficeProjectsV1';let approvals=JSON.parse(localStorage.getItem(approvalKey)||'{}');let projects=JSON.parse(localStorage.getItem(projectKey)||'null')||[{id:'comfy',name:'Comfy Guides',desc:'SEO portfolio & content site',progress:40,status:'Active'},{id:'abiha',name:'Abiha Driving School',desc:'Website demo · design approved',progress:30,status:'Active'}];let tasks=JSON.parse(localStorage.getItem(key)||'null')||[{text:'Review the first dashboard',done:false},{text:'Test the dashboard on mobile',done:false},{text:'Choose the next office module',done:false}];
@@ -257,6 +271,18 @@ function officeInitCloud(){if(!window.supabase||!window.supabase.createClient){o
  officeCloudClient.auth.getSession().then(({data,error})=>{if(error){officeSetCloudMessage(error.message,true);return}officeCloudUser=data.session?data.session.user:null;officeSetCloudUI(officeCloudUser);if(officeCloudUser){officeSyncReady=true;officeSyncWorkspace()}});
  window.addEventListener('focus',()=>{if(officeCloudUser)officeSyncWorkspace()});
 }
+const aiPromptTemplates={
+ seo:"Act as a careful SEO analyst. Analyse only the evidence supplied. Separate VERIFIED findings, UNVERIFIED assumptions and items needing access. For each issue, explain impact, evidence, recommended fix and priority. Do not invent metrics or claim tests were run.",
+ content:"Act as an SEO content strategist. Identify the likely search intent, audience, content angle, key subtopics, useful headings, internal-link opportunities and a clear reader outcome. Avoid keyword stuffing and unsupported claims. Mark assumptions clearly.",
+ qa:"Act as a website QA reviewer. Review the supplied page or test notes for layout, mobile usability, navigation, links, forms, buttons, accessibility basics, content errors and basic on-page SEO. Separate PASS, FAIL and UNVERIFIED. Never claim an interaction was tested unless evidence is supplied.",
+ prospect:"Act as a strict prospect qualification analyst. Determine whether the supplied public evidence shows a specific, genuine SEO or conversion opportunity. Quote the exact page evidence in your own short summary, distinguish observation from inference, and return QUALIFIED, NEEDS MORE EVIDENCE or NOT A FIT. Do not invent a contact reason.",
+ career:"Act as a job eligibility reviewer for a candidate based in Lahore, Pakistan. Check whether the supplied vacancy explicitly accepts applicants located in Pakistan, whether it is current, role fit, stated salary and application requirements. Return CONFIRMED ELIGIBLE, NOT ELIGIBLE or UNVERIFIED. Never infer that a remote job accepts Pakistan applicants.",
+ general:"Act as a careful research and execution assistant. Restate the objective, identify known facts and missing information, propose a practical sequence, and produce the requested output. Do not fabricate evidence, access or completed actions."
+};
+function aiBuildPrompt(){const type=$('#aiTemplate').value,title=$('#aiTaskTitle').value.trim()||'Untitled work item',context=$('#aiContext').value.trim();if(!context){$('#aiWorkNote').textContent='Add the relevant task context first.';return}const prompt=aiPromptTemplates[type]+"\n\nTASK: "+title+"\n\nCONTEXT / SOURCE MATERIAL:\n"+context+"\n\nOUTPUT RULES:\n- Be concise, practical and evidence-led.\n- Do not claim to browse, test, edit or verify anything you have not actually accessed.\n- List any missing evidence or access needed.\n- Give one clear next action at the end.";$('#aiPromptOutput').value=prompt;$('#aiWorkNote').textContent='Prompt prepared in this browser. Copy it into your local Qwen assistant and review the result.'}
+$('#aiBuildPrompt').addEventListener('click',aiBuildPrompt);
+$('#aiCopyPrompt').addEventListener('click',async()=>{const value=$('#aiPromptOutput').value;if(!value){$('#aiWorkNote').textContent='Build a prompt first.';return}try{await navigator.clipboard.writeText(value);$('#aiWorkNote').textContent='Prompt copied. Paste it into your local Qwen assistant.'}catch(err){$('#aiWorkNote').textContent='Clipboard access was blocked. Select the output text and copy it manually.'}});
+$('#aiClearPrompt').addEventListener('click',()=>{$('#aiTaskTitle').value='';$('#aiContext').value='';$('#aiPromptOutput').value='';$('#aiWorkNote').textContent='Prompt desk cleared.'});
 officeInitCloud();
 $('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }
