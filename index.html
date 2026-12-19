@@ -73,11 +73,18 @@
 <section class="section card" id="cloudAuth">
  <div class="sectionhead"><div><h2>Cloud account & device sync</h2><div class="muted">Sign in with the same email on PC and mobile to access one workspace.</div></div><span class="tag" id="cloudState">Local only</span></div>
  <div id="signedOutPanel">
-  <form id="cloudLoginForm" class="add" style="flex-wrap:wrap">
-   <input id="cloudEmail" type="email" required autocomplete="email" placeholder="Your email address" aria-label="Email address" style="flex:1 1 220px;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px">
-   <button class="btn" type="submit">Send secure sign-in link</button>
+  <form id="cloudLoginForm" style="display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px">
+   <input id="cloudEmail" type="email" required autocomplete="username" placeholder="Email address" aria-label="Email address" style="width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px">
+   <input id="cloudPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="Password (at least 8 characters)" aria-label="Password" style="width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px">
+   <div class="actions" style="flex-wrap:wrap"><button class="btn" id="passwordSignInBtn" type="submit">Sign in</button><button class="btn secondary" id="passwordSignUpBtn" type="button">Create account</button><button class="btn secondary" id="passwordResetBtn" type="button">Forgot password?</button></div>
   </form>
-  <div class="muted" style="margin-top:8px">No password is stored in this dashboard. Open the sign-in email on the device you want to connect.</div>
+  <div class="muted" style="margin-top:8px">Use your email and password. Email is only needed for account verification or password recovery, not every login.</div>
+ </div>
+ <div id="passwordRecoveryPanel" hidden style="margin-top:10px">
+  <form id="passwordRecoveryForm" style="display:grid;gap:9px">
+   <input id="newCloudPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="New password (at least 8 characters)" aria-label="New password" style="width:100%;border:1px solid var(--line);border-radius:9px;padding:10px">
+   <button class="btn" type="submit">Save new password</button>
+  </form>
  </div>
  <div id="signedInPanel" hidden>
   <div class="muted" id="cloudAccountLabel"></div>
@@ -375,10 +382,13 @@ function officeInitCloud(){if(!window.supabase||!window.supabase.createClient){o
  officeCloudClient=window.supabase.createClient(OFFICE_SUPABASE_URL,OFFICE_SUPABASE_PUBLISHABLE_KEY);
  const originalSetItem=localStorage.setItem.bind(localStorage);
  localStorage.setItem=function(k,v){originalSetItem(k,v);if(OFFICE_SYNC_KEYS.includes(k)&&!officeApplyingRemote){originalSetItem('digitalOfficeLocalChangedAt',new Date().toISOString());officeQueueSync()}};
- $('#cloudLoginForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#cloudEmail').value.trim();if(!email)return;const button=e.submitter;button.disabled=true;officeSetCloudMessage('Sending a secure sign-in link…');try{const {error}=await officeCloudClient.auth.signInWithOtp({email,options:{emailRedirectTo:window.location.origin+window.location.pathname,shouldCreateUser:true}});if(error)throw error;officeSetCloudMessage('Sign-in link sent. Open the email on this device and follow the link. Check spam if it does not arrive.')}catch(err){officeSetCloudMessage(err.message||'Could not send sign-in link.',true)}finally{button.disabled=false}});
+ $('#cloudLoginForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#cloudEmail').value.trim(),password=$('#cloudPassword').value;const button=$('#passwordSignInBtn');button.disabled=true;officeSetCloudMessage('Signing in…');try{const {error}=await officeCloudClient.auth.signInWithPassword({email,password});if(error)throw error;officeSetCloudMessage('Signed in. Connecting your workspace…')}catch(err){officeSetCloudMessage(err.message||'Could not sign in.',true)}finally{button.disabled=false}});
+ $('#passwordSignUpBtn').addEventListener('click',async()=>{const email=$('#cloudEmail').value.trim(),password=$('#cloudPassword').value;if(!email||password.length<8){officeSetCloudMessage('Enter your email and a password of at least 8 characters.',true);return}const button=$('#passwordSignUpBtn');button.disabled=true;officeSetCloudMessage('Creating your account…');try{const {data,error}=await officeCloudClient.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(data.session)officeSetCloudMessage('Account created and signed in. Syncing workspace…');else officeSetCloudMessage('Account created. Check your email once to confirm the account, then sign in here.')}catch(err){officeSetCloudMessage(err.message||'Could not create account.',true)}finally{button.disabled=false}});
+ $('#passwordResetBtn').addEventListener('click',async()=>{const email=$('#cloudEmail').value.trim();if(!email){officeSetCloudMessage('Enter your account email first.',true);return}const button=$('#passwordResetBtn');button.disabled=true;officeSetCloudMessage('Requesting a password reset email…');try{const {error}=await officeCloudClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;officeSetCloudMessage('Password reset email requested. Open it once, set a new password, then use email + password for future logins.')}catch(err){officeSetCloudMessage(err.message||'Could not request password reset.',true)}finally{button.disabled=false}});
+ $('#passwordRecoveryForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('#newCloudPassword').value;const button=e.submitter;button.disabled=true;try{const {error}=await officeCloudClient.auth.updateUser({password});if(error)throw error;$('#passwordRecoveryPanel').hidden=true;officeSetCloudMessage('Password updated. You can now sign in with your email and password.')}catch(err){officeSetCloudMessage(err.message||'Could not update password.',true)}finally{button.disabled=false}});
  $('#syncNowBtn').addEventListener('click',()=>officeSyncWorkspace());
  $('#cloudSignOutBtn').addEventListener('click',async()=>{const {error}=await officeCloudClient.auth.signOut();if(error)officeSetCloudMessage(error.message,true)});
- officeCloudClient.auth.onAuthStateChange((event,session)=>{officeCloudUser=session?session.user:null;officeSetCloudUI(officeCloudUser);if(officeCloudUser){officeSyncReady=true;Promise.resolve().then(()=>officeSyncWorkspace())}else{officeSyncReady=false;officeSetCloudMessage('Signed out. This device keeps its local copy; cloud data remains in your account.')}});
+ officeCloudClient.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){$('#passwordRecoveryPanel').hidden=false;officeSetCloudMessage('Choose a new password below.')}officeCloudUser=session?session.user:null;officeSetCloudUI(officeCloudUser);if(officeCloudUser){officeSyncReady=true;Promise.resolve().then(()=>officeSyncWorkspace())}else{officeSyncReady=false;if(event!=='PASSWORD_RECOVERY')officeSetCloudMessage('Signed out. This device keeps its local copy; cloud data remains in your account.')}});
  officeCloudClient.auth.getSession().then(({data,error})=>{if(error){officeSetCloudMessage(error.message,true);return}officeCloudUser=data.session?data.session.user:null;officeSetCloudUI(officeCloudUser);if(officeCloudUser){officeSyncReady=true;officeSyncWorkspace()}});
  window.addEventListener('focus',()=>{if(officeCloudUser)officeSyncWorkspace()});
 }
