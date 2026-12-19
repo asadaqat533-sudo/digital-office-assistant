@@ -67,7 +67,7 @@
 
 </style></head>
 <body><div class="shell">
-<aside class="side"><div class="brand">Digital Office<span>PERSONAL WORKSPACE</span></div><div class="navlabel">WORKSPACE</div><nav class="nav"><a class="active" href="#home">▦ &nbsp;Overview</a><a href="#tasks">✓ &nbsp;My Tasks</a><a href="#focusdesk">◷ &nbsp;Focus Log</a><a href="#weeklyreview">▥ &nbsp;Weekly Review</a><a href="#projects">▣ &nbsp;Projects</a><a href="#approvals">◷ &nbsp;Approvals</a><a href="#departments">⌘ &nbsp;Departments</a><a href="#freelance">↗ &nbsp;Freelance</a><a href="#career">▤ &nbsp;Career</a><a href="#productlab">✦ &nbsp;Product Lab</a><a href="#aiworkstation">⌘ &nbsp;AI Desk</a></nav></aside>
+<aside class="side"><div class="brand">Digital Office<span>PERSONAL WORKSPACE</span></div><div class="navlabel">WORKSPACE</div><nav class="nav"><a class="active" href="#home">▦ &nbsp;Overview</a><a href="#tasks">✓ &nbsp;My Tasks</a><a href="#focusdesk">◷ &nbsp;Focus Log</a><a href="#weeklyreview">▥ &nbsp;Weekly Review</a><a href="#executivereports">▧ &nbsp;Executive Reports</a><a href="#projects">▣ &nbsp;Projects</a><a href="#approvals">◷ &nbsp;Approvals</a><a href="#departments">⌘ &nbsp;Departments</a><a href="#freelance">↗ &nbsp;Freelance</a><a href="#career">▤ &nbsp;Career</a><a href="#productlab">✦ &nbsp;Product Lab</a><a href="#aiworkstation">⌘ &nbsp;AI Desk</a></nav></aside>
 <main class="main" id="home"><header class="top"><div><div class="eyebrow">YOUR WORKSPACE / HOME</div><div class="h1">Good to see you.</div><div class="date" id="today"></div></div><span class="pill">PHASE 2 · OFFICE HQ</span></header>
 
 <section class="section card" id="cloudAuth">
@@ -121,6 +121,24 @@
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">Save weekly review</button><button class="btn secondary" id="copyWeeklyReport" type="button">Copy weekly report</button></div>
  </form>
  <div class="muted" id="weeklyReviewNote" aria-live="polite" style="margin-top:9px">Metrics are calculated from completed sessions you log. No activity is assumed.</div>
+</section>
+<section class="section card" id="executivereports">
+ <div class="sectionhead"><div><h2>Executive Reports</h2><div class="muted">One simple overview of your work, career and income pipeline.</div></div><span class="tag">Management view</span></div>
+ <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0">
+  <div class="card"><div class="muted">FOCUS THIS MONTH</div><div class="metric" id="reportFocus">0h</div></div>
+  <div class="card"><div class="muted">ACTIVE PROJECTS</div><div class="metric" id="reportProjects">0</div></div>
+  <div class="card"><div class="muted">OPEN TASKS</div><div class="metric" id="reportTasks">0</div></div>
+  <div class="card"><div class="muted">FREELANCE PROSPECTS</div><div class="metric" id="reportProspects">0</div></div>
+  <div class="card"><div class="muted">AUDITS IN PROGRESS</div><div class="metric" id="reportAudits">0</div></div>
+  <div class="card"><div class="muted">CAREER PIPELINE</div><div class="metric" id="reportCareer">0</div></div>
+ </div>
+ <div class="two" style="margin-top:12px">
+  <div class="card"><h3 style="font-size:14px;margin:0 0 8px">Freelance & client work</h3><div class="muted" id="reportFreelanceDetail">No records yet.</div></div>
+  <div class="card"><h3 style="font-size:14px;margin:0 0 8px">Career progress</h3><div class="muted" id="reportCareerDetail">No applications yet.</div></div>
+ </div>
+ <div class="card" style="margin-top:12px"><h3 style="font-size:14px;margin:0 0 8px">Product Lab</h3><div class="muted" id="reportProductDetail">No product ideas yet.</div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="refreshExecutiveReport" type="button">Refresh report</button><button class="btn secondary" id="copyExecutiveReport" type="button">Copy summary</button></div>
+ <div class="muted" id="executiveReportNote" aria-live="polite" style="margin-top:8px">Figures come only from records entered in this office. No results or income are assumed.</div>
 </section>
 <section class="section card" id="focusdesk">
  <div class="sectionhead"><div><h2>Focus & Work Log</h2><div class="muted">Track real focused work against your daily 6-hour target. Log sessions after completing them.</div></div><span class="tag">Personal productivity</span></div>
@@ -341,7 +359,40 @@ function aiBuildPrompt(){const type=$('#aiTemplate').value,title=$('#aiTaskTitle
 $('#aiBuildPrompt').addEventListener('click',aiBuildPrompt);
 $('#aiCopyPrompt').addEventListener('click',async()=>{const value=$('#aiPromptOutput').value;if(!value){$('#aiWorkNote').textContent='Build a prompt first.';return}try{await navigator.clipboard.writeText(value);$('#aiWorkNote').textContent='Prompt copied. Paste it into your local Qwen assistant.'}catch(err){$('#aiWorkNote').textContent='Clipboard access was blocked. Select the output text and copy it manually.'}});
 $('#aiClearPrompt').addEventListener('click',()=>{$('#aiTaskTitle').value='';$('#aiContext').value='';$('#aiPromptOutput').value='';$('#aiWorkNote').textContent='Prompt desk cleared.'});
+function renderExecutiveReports(){
+ const now=new Date(),month=now.toISOString().slice(0,7);
+ const monthSessions=focusSessions.filter(x=>String(x.date||'').slice(0,7)===month);
+ const focusMinutes=monthSessions.reduce((n,x)=>n+(Number(x.minutes)||0),0);
+ const activeProjects=projects.filter(x=>x.status==='Active').length;
+ const openTasks=tasks.filter(x=>!x.done).length;
+ const activeProspects=prospects.filter(x=>!['Client','Not a fit'].includes(x.stage)).length;
+ const activeAudits=audits.filter(x=>!['Delivered','Follow-up'].includes(x.stage)).length;
+ const activeCareer=careerApps.filter(x=>!['Rejected','Closed'].includes(x.status)).length;
+ $('#reportFocus').textContent=formatFocusMinutes(focusMinutes);
+ $('#reportProjects').textContent=activeProjects;
+ $('#reportTasks').textContent=openTasks;
+ $('#reportProspects').textContent=activeProspects;
+ $('#reportAudits').textContent=activeAudits;
+ $('#reportCareer').textContent=activeCareer;
+ const qualified=prospects.filter(x=>['Qualified','Outreach ready','Contacted','Replied','Client'].includes(x.stage)).length;
+ const delivered=audits.filter(x=>x.stage==='Delivered').length;
+ $('#reportFreelanceDetail').textContent=prospects.length+' prospects recorded · '+qualified+' reached qualified/contact stage. '+audits.length+' audits tracked · '+delivered+' marked delivered.';
+ const interviews=careerApps.filter(x=>['Interview','Offer'].includes(x.status)).length;
+ const applied=careerApps.filter(x=>['Applied','Assessment','Interview','Offer'].includes(x.status)).length;
+ const eligible=careerApps.filter(x=>x.eligibility==='Confirmed eligible').length;
+ $('#reportCareerDetail').textContent=careerApps.length+' roles saved · '+applied+' applications in progress or submitted · '+interviews+' interviews/offers · '+eligible+' confirmed Pakistan-eligible.';
+ const validating=productIdeas.filter(x=>x.status==='Validating').length;
+ const building=productIdeas.filter(x=>['Building','Testing'].includes(x.status)).length;
+ $('#reportProductDetail').textContent=productIdeas.length+' ideas recorded · '+validating+' validating · '+building+' building/testing.';
+}
+function executiveReportText(){
+ const now=new Date(),month=now.toISOString().slice(0,7);
+ const minutes=focusSessions.filter(x=>String(x.date||'').slice(0,7)===month).reduce((n,x)=>n+(Number(x.minutes)||0),0);
+ return 'DIGITAL OFFICE — MONTHLY SNAPSHOT ('+month+')\nFocus logged: '+formatFocusMinutes(minutes)+'\nActive projects: '+projects.filter(x=>x.status==='Active').length+'\nOpen tasks: '+tasks.filter(x=>!x.done).length+'\nFreelance prospects: '+prospects.length+'\nAudits tracked: '+audits.length+'\nCareer roles: '+careerApps.length+'\nProduct ideas: '+productIdeas.length+'\n\nFigures reflect records entered in the dashboard only.';
+}
+$('#refreshExecutiveReport').addEventListener('click',()=>{renderExecutiveReports();$('#executiveReportNote').textContent='Report refreshed from your latest saved records.'});
+$('#copyExecutiveReport').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(executiveReportText());$('#executiveReportNote').textContent='Summary copied.'}catch(e){$('#executiveReportNote').textContent='Copy is unavailable here. Review the figures on screen.'}});
 officeInitCloud();
-$('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();renderFocusSessions();renderWeeklyReview();
+$('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();renderFocusSessions();renderWeeklyReview();renderExecutiveReports();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }
 </script></body></html>
