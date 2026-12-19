@@ -67,7 +67,7 @@
 
 </style></head>
 <body><div class="shell">
-<aside class="side"><div class="brand">Digital Office<span>PERSONAL WORKSPACE</span></div><div class="navlabel">WORKSPACE</div><nav class="nav"><a class="active" href="#home">▦ &nbsp;Overview</a><a href="#tasks">✓ &nbsp;My Tasks</a><a href="#focusdesk">◷ &nbsp;Focus Log</a><a href="#weeklyreview">▥ &nbsp;Weekly Review</a><a href="#executivereports">▧ &nbsp;Executive Reports</a><a href="#projects">▣ &nbsp;Projects</a><a href="#approvals">◷ &nbsp;Approvals</a><a href="#departments">⌘ &nbsp;Departments</a><a href="#freelance">↗ &nbsp;Freelance</a><a href="#career">▤ &nbsp;Career</a><a href="#productlab">✦ &nbsp;Product Lab</a><a href="#aiworkstation">⌘ &nbsp;AI Desk</a></nav></aside>
+<aside class="side"><div class="brand">Digital Office<span>PERSONAL WORKSPACE</span></div><div class="navlabel">WORKSPACE</div><nav class="nav"><a class="active" href="#home">▦ &nbsp;Overview</a><a href="#tasks">✓ &nbsp;My Tasks</a><a href="#focusdesk">◷ &nbsp;Focus Log</a><a href="#weeklyreview">▥ &nbsp;Weekly Review</a><a href="#executivereports">▧ &nbsp;Executive Reports</a><a href="#knowledgebase">▣ &nbsp;Knowledge Base</a><a href="#projects">▣ &nbsp;Projects</a><a href="#approvals">◷ &nbsp;Approvals</a><a href="#departments">⌘ &nbsp;Departments</a><a href="#freelance">↗ &nbsp;Freelance</a><a href="#career">▤ &nbsp;Career</a><a href="#productlab">✦ &nbsp;Product Lab</a><a href="#aiworkstation">⌘ &nbsp;AI Desk</a></nav></aside>
 <main class="main" id="home"><header class="top"><div><div class="eyebrow">YOUR WORKSPACE / HOME</div><div class="h1">Good to see you.</div><div class="date" id="today"></div></div><span class="pill">PHASE 2 · OFFICE HQ</span></header>
 
 <section class="section card" id="cloudAuth">
@@ -139,6 +139,20 @@
  <div class="card" style="margin-top:12px"><h3 style="font-size:14px;margin:0 0 8px">Product Lab</h3><div class="muted" id="reportProductDetail">No product ideas yet.</div></div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="refreshExecutiveReport" type="button">Refresh report</button><button class="btn secondary" id="copyExecutiveReport" type="button">Copy summary</button></div>
  <div class="muted" id="executiveReportNote" aria-live="polite" style="margin-top:8px">Figures come only from records entered in this office. No results or income are assumed.</div>
+</section>
+<section class="section card" id="knowledgebase">
+ <div class="sectionhead"><div><h2>Office Knowledge Base</h2><div class="muted">Keep useful procedures, decisions and research notes in one place.</div></div><span class="tag">Shared workspace</span></div>
+ <form id="knowledgeForm" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
+  <input id="knowledgeTitle" required maxlength="120" placeholder="Note title" aria-label="Note title" style="border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0">
+  <select id="knowledgeCategory" aria-label="Note category" style="border:1px solid var(--line);border-radius:9px;padding:10px;background:white"><option>Process / SOP</option><option>Decision</option><option>Research</option><option>Client learning</option><option>Career learning</option><option>Idea</option><option>Other</option></select>
+  <textarea id="knowledgeBody" required maxlength="5000" rows="4" placeholder="Write the useful information, steps or decision..." style="grid-column:1/-1;border:1px solid var(--line);border-radius:9px;padding:10px"></textarea>
+  <input id="knowledgeSource" type="url" maxlength="500" placeholder="Source URL (optional)" aria-label="Source URL (optional)" style="grid-column:1/-1;border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0">
+  <button class="btn" type="submit" style="grid-column:1/-1">Save office note</button>
+ </form>
+ <input id="knowledgeSearch" type="search" placeholder="Search saved notes..." aria-label="Search saved notes" style="width:100%;margin:12px 0;border:1px solid var(--line);border-radius:9px;padding:10px">
+ <div class="sectionhead"><h3 style="font-size:14px;margin:0">Saved notes</h3><span class="muted" id="knowledgeCount">0 notes</span></div>
+ <div id="knowledgeList"><div class="muted">No notes saved yet.</div></div>
+ <div class="muted" id="knowledgeNote" aria-live="polite" style="margin-top:8px">Notes sync with your signed-in workspace. Never store passwords or API keys here.</div>
 </section>
 <section class="section card" id="focusdesk">
  <div class="sectionhead"><div><h2>Focus & Work Log</h2><div class="muted">Track real focused work against your daily 6-hour target. Log sessions after completing them.</div></div><span class="tag">Personal productivity</span></div>
@@ -277,6 +291,12 @@ $('#careerForm').addEventListener('submit',e=>{e.preventDefault();const company=
 const productKey='digitalOfficeProductIdeasV1';let productIdeas=JSON.parse(localStorage.getItem(productKey)||'[]');
 const focusKey='digitalOfficeFocusSessionsV1';let focusSessions=JSON.parse(localStorage.getItem(focusKey)||'[]');
 const weeklyReviewKey='digitalOfficeWeeklyReviewsV1';let weeklyReviews=JSON.parse(localStorage.getItem(weeklyReviewKey)||'[]');
+const knowledgeKey='digitalOfficeKnowledgeV1';let knowledgeNotes=JSON.parse(localStorage.getItem(knowledgeKey)||'[]');
+function saveKnowledgeNotes(){localStorage.setItem(knowledgeKey,JSON.stringify(knowledgeNotes));renderKnowledgeNotes()}
+function renderKnowledgeNotes(){const host=$('#knowledgeList'),q=$('#knowledgeSearch').value.trim().toLowerCase();host.innerHTML='';const filtered=knowledgeNotes.filter(n=>[n.title,n.category,n.body,n.source].join(' ').toLowerCase().includes(q));$('#knowledgeCount').textContent=filtered.length+' of '+knowledgeNotes.length+' notes';if(!filtered.length){host.innerHTML='<div class="muted">'+(knowledgeNotes.length?'No notes match your search.':'No notes saved yet. Add a useful process or decision.')+'</div>';return}filtered.slice().sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||'')).forEach(note=>{const card=document.createElement('article');card.className='project';const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=note.title;const meta=document.createElement('div');meta.className='muted';meta.textContent=(note.category||'Other')+' · '+(note.updatedAt?new Date(note.updatedAt).toLocaleDateString():'Date not recorded');info.append(title,meta);const del=document.createElement('button');del.type='button';del.className='btn secondary';del.textContent='Remove';del.onclick=()=>{if(confirm('Remove this note from your workspace?')){knowledgeNotes=knowledgeNotes.filter(x=>x.id!==note.id);saveKnowledgeNotes()}};head.append(info,del);const body=document.createElement('p');body.style.cssText='white-space:pre-wrap;margin:9px 0;font-size:13px';body.textContent=note.body;card.append(head,body);if(note.source){const link=document.createElement('a');link.href=note.source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open source';link.style.cssText='font-size:12px;color:var(--accent);overflow-wrap:anywhere';card.append(link)}host.append(card)})}
+$('#knowledgeForm').addEventListener('submit',e=>{e.preventDefault();const title=$('#knowledgeTitle').value.trim(),body=$('#knowledgeBody').value.trim();if(!title||!body)return;knowledgeNotes.unshift({id:'kn-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),title,category:$('#knowledgeCategory').value,body,source:$('#knowledgeSource').value.trim(),updatedAt:new Date().toISOString()});e.target.reset();saveKnowledgeNotes();$('#knowledgeNote').textContent='Note saved to your office workspace.'});
+$('#knowledgeSearch').addEventListener('input',renderKnowledgeNotes);
+
 function saveProductIdeas(){localStorage.setItem(productKey,JSON.stringify(productIdeas));renderProductIdeas()}
 function focusLocalDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function formatFocusMinutes(n){return Math.floor(n/60)+'h '+(n%60)+'m'}
@@ -299,11 +319,11 @@ $('#productForm').addEventListener('submit',e=>{e.preventDefault();const name=$(
 /* Supabase account + cross-device workspace sync */
 const OFFICE_SUPABASE_URL='https://eascweckcqhswwqvxigv.supabase.co';
 const OFFICE_SUPABASE_PUBLISHABLE_KEY='sb_publishable_WQSvxo4BGFywyEj2Ifg_yA_vFp215aU';
-const OFFICE_SYNC_KEYS=['digitalOfficeTasksV1','digitalOfficeApprovalsV1','digitalOfficeProjectsV1','digitalOfficeProspectsV1','digitalOfficeAuditsV1','digitalOfficeCareerApplicationsV1','digitalOfficeProductIdeasV1','digitalOfficeFocusSessionsV1','digitalOfficeWeeklyReviewsV1'];
+const OFFICE_SYNC_KEYS=['digitalOfficeTasksV1','digitalOfficeApprovalsV1','digitalOfficeProjectsV1','digitalOfficeProspectsV1','digitalOfficeAuditsV1','digitalOfficeCareerApplicationsV1','digitalOfficeProductIdeasV1','digitalOfficeFocusSessionsV1','digitalOfficeWeeklyReviewsV1','digitalOfficeKnowledgeV1'];
 let officeCloudClient=null,officeCloudUser=null,officeSyncBusy=false,officeSyncTimer=null,officeSyncReady=false,officeApplyingRemote=false;
 function officeSetCloudMessage(message,isError=false){const el=$('#cloudMessage');if(el){el.textContent=message;el.style.color=isError?'#b42318':''}}
 function officeSetCloudUI(user){const signed=!!user;$('#signedOutPanel').hidden=signed;$('#signedInPanel').hidden=!signed;$('#cloudState').textContent=signed?'Account connected':'Local only';$('#cloudState').classList.toggle('active',signed);$('#cloudAccountLabel').textContent=signed?'Signed in as '+user.email:'Not signed in'}
-function officeReadWorkspace(){return {tasks,approvals,projects,prospects,audits,careerApps,productIdeas,focusSessions,weeklyReviews}}
+function officeReadWorkspace(){return {tasks,approvals,projects,prospects,audits,careerApps,productIdeas,focusSessions,weeklyReviews,knowledgeNotes}}
 function officeMergeList(localList,remoteList,keyOf,mergeItem){const out=new Map();(Array.isArray(remoteList)?remoteList:[]).forEach(item=>out.set(keyOf(item),item));(Array.isArray(localList)?localList:[]).forEach(item=>{const key=keyOf(item);out.set(key,out.has(key)?mergeItem(out.get(key),item):item)});return [...out.values()]}
 function officeMergeWorkspace(localData,remoteData,preferLocal){const l=localData||{},r=remoteData||{};const choose=(remoteItem,localItem)=>preferLocal?{...remoteItem,...localItem}:{...localItem,...remoteItem};return {
  tasks:officeMergeList(l.tasks,r.tasks,x=>String(x.text||JSON.stringify(x)).trim().toLowerCase(),(a,b)=>choose(a,b)),
@@ -314,12 +334,13 @@ function officeMergeWorkspace(localData,remoteData,preferLocal){const l=localDat
  careerApps:officeMergeList(l.careerApps,r.careerApps,x=>(String(x.company||'')+'|'+String(x.role||'')).toLowerCase(),(a,b)=>choose(a,b)),
  productIdeas:officeMergeList(l.productIdeas,r.productIdeas,x=>String(x.name||'').trim().toLowerCase(),(a,b)=>choose(a,b)),
  focusSessions:officeMergeList(l.focusSessions,r.focusSessions,x=>String(x.id||x.createdAt||JSON.stringify(x)),(a,b)=>choose(a,b)),
- weeklyReviews:officeMergeList(l.weeklyReviews,r.weeklyReviews,x=>String(x.weekStart||''),(a,b)=>choose(a,b))
+ weeklyReviews:officeMergeList(l.weeklyReviews,r.weeklyReviews,x=>String(x.weekStart||''),(a,b)=>choose(a,b)),
+ knowledgeNotes:officeMergeList(l.knowledgeNotes,r.knowledgeNotes,x=>String(x.id||x.title||''),(a,b)=>choose(a,b))
 }}
-function officeApplyWorkspace(data){officeApplyingRemote=true;tasks=data.tasks||[];approvals=data.approvals||{};projects=data.projects||[];prospects=data.prospects||[];audits=data.audits||[];careerApps=data.careerApps||[];productIdeas=data.productIdeas||[];focusSessions=data.focusSessions||[];weeklyReviews=data.weeklyReviews||[];
- const values={'digitalOfficeTasksV1':tasks,'digitalOfficeApprovalsV1':approvals,'digitalOfficeProjectsV1':projects,'digitalOfficeProspectsV1':prospects,'digitalOfficeAuditsV1':audits,'digitalOfficeCareerApplicationsV1':careerApps,'digitalOfficeProductIdeasV1':productIdeas,'digitalOfficeFocusSessionsV1':focusSessions,'digitalOfficeWeeklyReviewsV1':weeklyReviews};
+function officeApplyWorkspace(data){officeApplyingRemote=true;tasks=data.tasks||[];approvals=data.approvals||{};projects=data.projects||[];prospects=data.prospects||[];audits=data.audits||[];careerApps=data.careerApps||[];productIdeas=data.productIdeas||[];focusSessions=data.focusSessions||[];weeklyReviews=data.weeklyReviews||[];knowledgeNotes=data.knowledgeNotes||[];
+ const values={'digitalOfficeTasksV1':tasks,'digitalOfficeApprovalsV1':approvals,'digitalOfficeProjectsV1':projects,'digitalOfficeProspectsV1':prospects,'digitalOfficeAuditsV1':audits,'digitalOfficeCareerApplicationsV1':careerApps,'digitalOfficeProductIdeasV1':productIdeas,'digitalOfficeFocusSessionsV1':focusSessions,'digitalOfficeWeeklyReviewsV1':weeklyReviews,'digitalOfficeKnowledgeV1':knowledgeNotes};
  Object.entries(values).forEach(([k,v])=>localStorage.setItem(k,JSON.stringify(v)));
- render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();renderFocusSessions();renderWeeklyReview();officeApplyingRemote=false;
+ render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();renderFocusSessions();renderWeeklyReview();renderKnowledgeNotes();officeApplyingRemote=false;
 }
 async function officeSyncWorkspace(){if(!officeCloudClient||!officeCloudUser||officeSyncBusy)return;officeSyncBusy=true;try{
  const {data:row,error:readError}=await officeCloudClient.from('office_workspace').select('data,updated_at').eq('user_id',officeCloudUser.id).maybeSingle();
@@ -393,6 +414,6 @@ function executiveReportText(){
 $('#refreshExecutiveReport').addEventListener('click',()=>{renderExecutiveReports();$('#executiveReportNote').textContent='Report refreshed from your latest saved records.'});
 $('#copyExecutiveReport').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(executiveReportText());$('#executiveReportNote').textContent='Summary copied.'}catch(e){$('#executiveReportNote').textContent='Copy is unavailable here. Review the figures on screen.'}});
 officeInitCloud();
-$('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();renderFocusSessions();renderWeeklyReview();renderExecutiveReports();
+$('#today').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());render();renderProjects();renderProspects();renderAudits();renderCareer();renderProductIdeas();renderFocusSessions();renderWeeklyReview();renderExecutiveReports();renderKnowledgeNotes();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }
 </script></body></html>
